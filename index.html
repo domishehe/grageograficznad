@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Geograficzny PRO</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, Arial;
+}
+
+body {
+  background: radial-gradient(circle at top, #0b1220, #05070f);
+  color: #e5e7eb;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* SCREENS */
+.screen {
+  display: none;
+  width: 100%;
+  max-width: 720px;
+  padding: 20px;
+}
+
+.active { display: block; }
+
+/* CARD */
+.card {
+  background: rgba(17, 24, 39, 0.9);
+  border: 1px solid #1f2937;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  backdrop-filter: blur(10px);
+}
+
+/* BUTTONS */
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 15px;
+  transition: 0.2s;
+}
+
+.primary {
+  background: #38bdf8;
+  color: #0b1220;
+  font-weight: 600;
+}
+
+.primary:hover {
+  background: #0ea5e9;
+}
+
+/* GAME HEADER */
+.top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  opacity: 0.85;
+  margin-bottom: 10px;
+}
+
+/* PROGRESS */
+.bar {
+  height: 8px;
+  background: #111827;
+  border-radius: 50px;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+
+.fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg,#38bdf8,#22c55e);
+  transition: 0.3s;
+}
+
+/* QUESTION */
+.question {
+  font-size: 22px;
+  text-align: center;
+  margin: 18px 0;
+}
+
+/* ANSWERS */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.answer {
+  background: #111827;
+  border: 1px solid #243244;
+  color: #e5e7eb;
+}
+
+.answer:hover {
+  transform: scale(1.02);
+  background: #1f2937;
+}
+
+.correct { background: #22c55e !important; color: #04130a; }
+.wrong { background: #ef4444 !important; }
+
+/* TIMER */
+.timer {
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+/* END & LEADERBOARD */
+.center {
+  text-align: center;
+}
+
+.big {
+  font-size: 28px;
+  margin: 10px 0;
+}
+
+.small {
+  opacity: 0.8;
+  margin-bottom: 15px;
+}
+
+.leaderboard {
+  background: #111827;
+  border: 1px solid #1f2937;
+  border-radius: 12px;
+  padding: 15px;
+  margin: 20px 0;
+  text-align: left;
+}
+
+.leaderboard h3 {
+  font-size: 16px;
+  margin-bottom: 10px;
+  color: #38bdf8;
+  text-align: center;
+}
+
+.leaderboard-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 14px;
+  border-bottom: 1px solid #1f2937;
+}
+
+.leaderboard-item:last-child {
+  border-bottom: none;
+}
+
+.rank-bold {
+  font-weight: bold;
+  color: #fbbf24;
+}
+
+@media (max-width:600px){
+  .grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<div id="start" class="screen active">
+  <div class="card center">
+    <h1>🌍 Quiz Geograficzny PRO</h1>
+    <p class="small">20 losowych pytań • 10 sekund na odpowiedź</p>
+    <button class="primary" onclick="start()">Start</button>
+  </div>
+</div>
+
+<div id="game" class="screen">
+  <div class="card">
+
+    <div class="top">
+      <div id="progressText">Pytanie</div>
+      <div id="scoreText">0 pkt</div>
+      <div class="timer" id="timer">⏱ 10s</div>
+    </div>
+
+    <div class="bar">
+      <div class="fill" id="bar"></div>
+    </div>
+
+    <div class="question" id="q"></div>
+
+    <div class="grid" id="answers"></div>
+
+  </div>
+</div>
+
+<div id="end" class="screen">
+  <div class="card center">
+    <h1>🎉 Koniec gry</h1>
+    <div class="big" id="result">0 / 20</div>
+    <div class="small" id="msg"></div>
+    
+    <div class="leaderboard">
+      <h3>🏆 TOP 5 Najlepszych Wyników</h3>
+      <div id="leaderboard-list"></div>
+    </div>
+
+    <button class="primary" onclick="restart()">Zagraj ponownie</button>
+  </div>
+</div>
+
+<script>
+const pool = [
+  // --- STOLICE ---
+  {q:"🇵🇱 Jaka jest stolica Polski?",a:["Kraków","Warszawa","Gdańsk","Poznań"],c:1},
+  {q:"🇫🇷 Jaka jest stolica Francji?",a:["Paryż","Lyon","Nicea","Marsylia"],c:0},
+  {q:"🇩🇪 Jaka jest stolica Niemiec?",a:["Hamburg","Berlin","Monachium","Kolonia"],c:1},
+  {q:"🇪🇸 Jaka jest stolica Hiszpanii?",a:["Madryt","Barcelona","Sevilla","Bilbao"],c:0},
+  {q:"🇮🇹 Jaka jest stolica Włoch?",a:["Mediolan","Turyn","Rzym","Neapol"],c:2},
+  {q:"🇬🇧 Jaka jest stolica Wielkiej Brytanii?",a:["Manchester","Liverpool","Londyn","Bristol"],c:2},
+  {q:"🇺🇸 Jaka jest stolica USA?",a:["Nowy Jork","Waszyngton","Chicago","Los Angeles"],c:1},
+  {q:"🇨🇦 Jaka jest stolica Kanady?",a:["Toronto","Montreal","Vancouver","Ottawa"],c:3},
+  {q:"🇯🇵 Jaka jest stolica Japonii?",a:["Tokio","Osaka","Kioto","Nagoya"],c:0},
+  {q:"🇨🇳 Jaka jest stolica Chin?",a:["Szanghaj","Pekin","Hongkong","Shenzhen"],c:1},
+  {q:"🇧🇷 Jaka jest stolica Brazylii?",a:["Rio de Janeiro","Sao Paulo","Brasília","Salvador"],c:2},
+  {q:"🇦🇺 Jaka jest stolica Australii?",a:["Sydney","Melbourne","Perth","Canberra"],c:3},
+  {q:"🇷🇺 Jaka jest stolica Rosji?",a:["Moskwa","Kazań","Soczi","Nowosybirsk"],c:0},
+  {q:"🇪🇬 Jaka jest stolica Egiptu?",a:["Luksor","Giza","Kair","Asuan"],c:2},
+  {q:"🇸🇪 Jaka jest stolica Szwecji?",a:["Sztokholm","Malmö","Göteborg","Uppsala"],c:0},
+  {q:"🇳🇴 Jaka jest stolica Norwegia?",a:["Bergen","Oslo","Trondheim","Stavanger"],c:1},
+  {q:"🇫🇮 Jaka jest stolica Finlandii?",a:["Turku","Oulu","Helsinki","Espoo"],c:2},
+  {q:"🇹🇷 Jaka jest stolica Turcji?",a:["Stambuł","Ankara","Izmir","Bursa"],c:1},
+  {q:"🇬🇷 Jaka jest stolica Grecji?",a:["Saloniki","Patras","Ateny","Heraklion"],c:2},
+  {q:"🇿🇦 Jaka jest oficjalna stolica egzekutywna RPA?",a:["Kapsztad","Johannesburg","Durban","Pretoria"],c:3},
+
+  // --- RZEKI ---
+  {q:"🌊 Jaka jest najdłuższa rzeka na świecie?",a:["Nil","Amazonka","Jangcy","Missisipi"],c:1},
+  {q:"🌊 Jaka rzeka przepływa przez Londyn?",a:["Sekwana","Dunaj","Tamiza","Ren"],c:2},
+  {q:"🌊 Jaka rzeka przepływa przez Paryż?",a:["Sekwana","Loara","Rodan","Garonna"],c:0},
+  {q:"🌊 Jaka jest najdłuższa rzeka w Polsce?",a:["Odra","Warta","Bug","Wisła"],c:3},
+  {q:"🌊 Jaka rzeka przepływa przez Rzym?",a:["Pad","Tyber","Arno","Adyga"],c:1},
+  {q:"🌊 Która rzeka jest najdłuższa w Europie?",a:["Dunaj","Wołga","Ural","Dniepr"],c:1},
+  {q:"🌊 Przez ile państw przepływa rzeka Dunaj?",a:["5","7","10","12"],c:2},
+  {q:"🌊 Jaka jest najważniejsza i najdłuższa rzeka w Egipcie?",a:["Kongo","Zambezi","Niger","Nil"],c:3},
+  {q:"🌊 Jaka długa rzeka przepływa przez Nowy Jork?",a:["Hudson","Missisipi","Kolorado","Amazonka"],c:0},
+  {q:"🌊 Która rzeka płynie przez Chiny i jest nazywana Żółtą Rzeką?",a:["Jangcy","Huang He","Mekong","Amur"],c:1},
+
+  // --- FLAGI ---
+  {q:"🏳️ Jak wygląda flaga Japonii?",a:["Czerwone koło na białym tle","Biały krzyż na czerwonym tle","Trzy pionowe pasy","Białe koło na czerwonym tle"],c:0},
+  {q:"🏳️ Który kraj ma na fladze charakterystyczny liść klonowy?",a:["Australia","Kanada","Liban","Peru"],c:1},
+  {q:"🏳️ Jakie kolory znajdują się na fladze Włoch?",a:["Niebieski, biały, czerwony","Zielony, biały, czerwony","Żółty, czerwony, czarny","Zielony, żółty, czerwony"],c:1},
+  {q:"🏳️ Który kraj ma flagę z układem 'Union Jack' w lewym górnym rogu?",a:["Nowa Zelandia","Indie","RPA","Kanada"],c:0},
+  {q:"🏳️ Jaki symbol znajduje się w centrum flagi Turcji?",a:["Gwiazda Dawida","Orzeł","Półksiężyc i gwiazda","Słońce"],c:2},
+  {q:"🏳️ Który kraj ma niebiesko-żółtą flagę podzieloną poziomo?",a:["Szwecja","Ukraina","Kazachstan","Rumunia"],c:1},
+  {q:"🏳️ Ile gwiazd znajduje się na oficjalnej fladze USA?",a:["13","48","50","52"],c:2},
+  {q:"🏳️ Flaga którego państwa NIE jest prostokątem ani kwadratem?",a:["Szwajcaria","Nepal","Watykan","Monako"],c:1},
+  {q:"🏳️ Jakie kolory ma flaga Niemiec (od góry do dołu)?",a:["Czarny, czerwony, złoty","Czerwony, czarny, złoty","Złoty, czerwony, czarny","Czarny, żółty, biały"],c:0},
+  {q:"🏳️ Na fladze którego kraju znajduje się zielony cedr?",a:["Cypr","Liban","Kanada","Algieria"],c:1}
+];
+
+let game = [];
+let i = 0;
+let score = 0;
+let locked = false;
+let time = 10;
+let timer;
+const TOTAL_QUESTIONS = 20;
+
+function start(){
+  game = shuffle(pool).slice(0, TOTAL_QUESTIONS);
+  i=0; score=0;
+  show("game");
+  load();
+}
+
+function load(){
+  clearInterval(timer);
+  locked = false;
+  time = 10;
+
+  let q = game[i];
+
+  document.getElementById("q").innerText = q.q;
+  document.getElementById("progressText").innerText = `Pytanie ${i+1}/${TOTAL_QUESTIONS}`;
+  document.getElementById("scoreText").innerText = `${score} pkt`;
+  document.getElementById("timer").innerText = `⏱ 10s`;
+
+  document.getElementById("bar").style.width = (i/TOTAL_QUESTIONS)*100 + "%";
+
+  let box = document.getElementById("answers");
+  box.innerHTML = "";
+
+  q.a.forEach((x,idx)=>{
+    let b = document.createElement("button");
+    b.className="answer";
+    b.innerText=x;
+    b.onclick=()=>pick(b,idx);
+    box.appendChild(b);
+  });
+
+  timer = setInterval(()=>{
+    time--;
+    document.getElementById("timer").innerText = `⏱ ${time}s`;
+
+    if(time<=0){
+      clearInterval(timer);
+      autoFail();
+    }
+  },1000);
+}
+
+function pick(btn, idx){
+  if(locked) return;
+  locked = true;
+  clearInterval(timer);
+
+  let q = game[i];
+  let buttons = document.querySelectorAll(".answer");
+
+  buttons.forEach(b=>b.disabled=true);
+
+  if(idx === q.c){
+    score++;
+    if(btn) btn.classList.add("correct");
+  } else {
+    if(btn) btn.classList.add("wrong");
+    buttons[q.c].classList.add("correct");
+  }
+
+  setTimeout(()=>{
+    i++;
+    if(i>=TOTAL_QUESTIONS) end();
+    else load();
+  },900);
+}
+
+function end(){
+  show("end");
+
+  document.getElementById("result").innerText = `${score}/${TOTAL_QUESTIONS}`;
+
+  let msg =
+    score===TOTAL_QUESTIONS?"Perfekcyjnie 🌍":
+    score>=14?"Świetnie 👍":
+    score>=8?"Nieźle 🙂":
+    "Trzeba poćwiczyć";
+
+  document.getElementById("msg").innerText = msg;
+
+  // Obsługa rankingu (Zapis i odczyt z localStorage)
+  saveToLeaderboard(score);
+  showLeaderboard();
+}
+
+function saveToLeaderboard(currentScore) {
+  let leaderboard = JSON.parse(localStorage.getItem("geo_leaderboard")) || [];
+  
+  // Pobieranie aktualnej daty
+  const now = new Date();
+  const dateStr = `${now.getDate().toString().padStart(2, '0')}.${(now.getMonth()+1).toString().padStart(2, '0')} ${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}`;
+  
+  // Dodanie nowego wyniku
+  leaderboard.push({ score: currentScore, date: dateStr });
+  
+  // Sortowanie od najwyższego wyniku i ucięcie do TOP 5
+  leaderboard.sort((a, b) => b.score - a.score);
+  leaderboard = leaderboard.slice(0, 5);
+  
+  localStorage.setItem("geo_leaderboard", JSON.stringify(leaderboard));
+}
+
+function showLeaderboard() {
+  const leaderboard = JSON.parse(localStorage.getItem("geo_leaderboard")) || [];
+  const listContainer = document.getElementById("leaderboard-list");
+  listContainer.innerHTML = "";
+
+  if(leaderboard.length === 0) {
+    listContainer.innerHTML = "<div class='center small'>Brak zapisanych wyników</div>";
+    return;
+  }
+
+  leaderboard.forEach((item, index) => {
+    let div = document.createElement("div");
+    div.className = "leaderboard-item";
+    div.innerHTML = `
+      <span><span class="rank-bold">#${index + 1}</span> — ${item.date}</span>
+      <span class="rank-bold">${item.score} / ${TOTAL_QUESTIONS}</span>
+    `;
+    listContainer.appendChild(div);
+  });
+}
+
+function restart(){
+  show("start");
+}
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function shuffle(a){
+  return a.sort(()=>Math.random()-0.5);
+}
+
+function autoFail(){
+  if(locked) return;
+  locked = true;
+
+  i++;
+  if(i>=TOTAL_QUESTIONS) end();
+  else load();
+}
+</script>
+
+</body>
+</html>
